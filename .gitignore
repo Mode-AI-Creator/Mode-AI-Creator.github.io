@@ -1,0 +1,24 @@
+# build output
+dist/
+.astro/
+
+# deps
+node_modules/
+
+# env
+.env
+.env.production
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# misc
+.vscode/
+!.vscode/extensions.json
+
+# 已弃用 / 不发布(求职 PDF + 未引用组件)
+public/resume.pdf
+src/components/Stats.astro

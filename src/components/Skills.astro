@@ -1,0 +1,27 @@
+---
+import { skills } from "../data/site";
+import SectionLabel from "./SectionLabel.astro";
+---
+
+<section id="skills" class="relative z-10 px-6 md:px-12 lg:px-20 max-w-[1200px] mx-auto py-20 md:py-28 border-t border-[var(--color-line)]">
+  <SectionLabel n="02" title="Stack" sub="what i build with" />
+
+  <div class="mt-12 grid md:grid-cols-2 gap-px bg-[var(--color-line)] border border-[var(--color-line)]">
+    {
+      skills.map((g) => (
+        <div class="bg-[var(--color-bg)] p-6 md:p-8">
+          <h3 class="mono text-sm accent mb-4 flex items-center gap-2">
+            <span class="dim">$</span> {g.group}
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            {g.items.map((it) => (
+              <span class="mono text-xs text-[#c2cac6] border border-[var(--color-line-bright)] px-2.5 py-1 hover:border-[var(--color-phosphor)] hover:text-[var(--color-phosphor)] transition-colors">
+                {it}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>

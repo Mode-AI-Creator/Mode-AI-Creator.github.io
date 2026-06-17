@@ -1,0 +1,16 @@
+---
+interface Props {
+  n: string;
+  title: string;
+  sub?: string;
+}
+const { n, title, sub } = Astro.props;
+---
+
+<div class="flex items-baseline gap-4">
+  <span class="mono text-xs accent">[{n}]</span>
+  <h2 class="mono text-2xl md:text-3xl font-bold" style="font-size:var(--text-section)">
+    {title}
+  </h2>
+  {sub && <span class="mono text-xs dim hidden md:inline">// {sub}</span>}
+</div>

@@ -1,0 +1,40 @@
+---
+import SectionLabel from "./SectionLabel.astro";
+---
+
+<section id="about" class="relative z-10 px-6 md:px-12 lg:px-20 max-w-[1200px] mx-auto py-20 md:py-28 border-t border-[var(--color-line)]">
+  <SectionLabel n="03" title="About" sub="whoami" />
+
+  <div class="mt-12 grid md:grid-cols-12 gap-8 md:gap-12">
+    <!-- 左:命令风标签 -->
+    <div class="md:col-span-4">
+      <div class="hair p-6 mono text-sm space-y-3">
+        <div><span class="dim">$</span> <span class="accent">exploring</span></div>
+        <div class="text-[#c2cac6]">agents · local inference · CV</div>
+        <div class="mt-4"><span class="dim">$</span> <span class="accent">tinkering</span></div>
+        <div class="text-[#c2cac6]">crypto bots · LLMs on consumer GPUs</div>
+      </div>
+    </div>
+
+    <!-- 右:探索者口吻 -->
+    <div class="md:col-span-8">
+      <div class="prose-body space-y-5 text-[15px]">
+        <p>
+          I build AI systems end to end — mostly to see
+          <span class="accent">how far one person can push an idea</span>,
+          from the inference layer up to multi-agent pipelines and computer vision.
+        </p>
+        <p>
+          I don't get attached to a single stack. Self-hosted models, commercial APIs,
+          low-code — whatever gets the idea <span class="text-[var(--color-ink)]">running</span> fastest.
+          The fun part is always the next thing I haven't figured out yet.
+        </p>
+        <p class="dim">
+          Lately I've been poking at autonomous trading agents, running capable LLMs on
+          consumer GPUs, and where multi-agent systems quietly fall apart in the real world.
+          Most of what I make starts as a <span class="accent mono">"what if I could…"</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

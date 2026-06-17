@@ -1,0 +1,267 @@
+---
+// 全屏终端模式覆盖层。数据在 client script 内 import。
+---
+
+<div
+  id="terminal"
+  class="fixed inset-0 z-[60] hidden flex-col bg-[#06070899] backdrop-blur-sm"
+  aria-hidden="true"
+>
+  <!-- 终端窗口 -->
+  <div class="m-auto w-full max-w-3xl h-[78vh] md:h-[70vh] flex flex-col border border-[var(--color-line-bright)] bg-[#070809] shadow-[0_0_60px_rgba(0,0,0,0.6)]">
+    <!-- title bar -->
+    <div class="flex items-center gap-2 px-4 h-9 border-b border-[var(--color-line)] bg-[var(--color-bg-raised)] shrink-0">
+      <span class="flex gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-[#ff5f57]"></span>
+        <span class="w-3 h-3 rounded-full bg-[#febc2e]"></span>
+        <span class="w-3 h-3 rounded-full bg-[#28c840]"></span>
+      </span>
+      <span class="mono text-xs dim mx-auto">mode@portfolio — zsh</span>
+      <button type="button" data-terminal-close class="mono text-xs dim hover:accent">✕ esc</button>
+    </div>
+
+    <!-- output -->
+    <div id="term-output" class="flex-1 overflow-y-auto p-4 mono text-[13px] leading-relaxed"></div>
+
+    <!-- input -->
+    <div class="flex items-center gap-2 px-4 py-3 border-t border-[var(--color-line)] shrink-0">
+      <span class="mono text-[13px]"><span class="accent">mode</span><span class="dim">@portfolio</span>:<span class="text-[var(--color-amber)]">~</span>$</span>
+      <input
+        id="term-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="flex-1 bg-transparent outline-none mono text-[13px] text-[var(--color-ink)] caret-[var(--color-phosphor)]"
+      />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { projects } from "../data/projects";
+  import { site, skills } from "../data/site";
+
+  const overlay = document.getElementById("terminal")!;
+  const output = document.getElementById("term-output")!;
+  const input = document.getElementById("term-input") as HTMLInputElement;
+  let booted = false;
+  const history: string[] = [];
+  let hIdx = -1;
+
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const print = (html: string, cls = "") => {
+    const line = document.createElement("div");
+    if (cls) line.className = cls;
+    line.innerHTML = html;
+    output.appendChild(line);
+  };
+  const gap = () => print("&nbsp;");
+
+  const printPrompt = (cmd: string) =>
+    print(
+      `<span class="accent">mode</span><span class="dim">@portfolio</span>:<span style="color:var(--color-amber)">~</span>$ ${esc(cmd)}`
+    );
+
+  const open = () => {
+    overlay.classList.remove("hidden");
+    overlay.classList.add("flex");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    if (!booted) boot();
+    setTimeout(() => input.focus(), 50);
+  };
+  const close = () => {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  };
+
+  // —— 命令 ——
+  const commands: Record<string, (args: string[]) => void> = {
+    help() {
+      print(`可用命令 <span class="dim">available commands</span>:`);
+      const rows: [string, string][] = [
+        ["help", "显示本帮助"],
+        ["ls", "列出所有项目"],
+        ["cat &lt;id&gt;", "查看项目详情 (e.g. cat opc)"],
+        ["open &lt;id&gt;", "打开项目仓库 / case study"],
+        ["whoami", "关于我"],
+        ["stack", "技能栈"],
+        ["contact", "联系方式"],
+        ["github", "打开 GitHub"],
+        ["neofetch", "系统信息"],
+        ["clear", "清屏"],
+        ["exit", "退出终端模式 (或按 Esc)"],
+      ];
+      rows.forEach(([c, d]) =>
+        print(`  <span class="accent">${c.padEnd(14, " ")}</span><span class="dim">${d}</span>`)
+      );
+    },
+    ls() {
+      print(`<span class="dim">total ${projects.length}</span>`);
+      projects.forEach((p) =>
+        print(
+          `  <span class="accent">${p.id.padEnd(16, " ")}</span><span style="color:#c2cac6">${p.termLine}</span>`
+        )
+      );
+      gap();
+      print(`<span class="dim">→ cat &lt;id&gt; 查看详情 · open &lt;id&gt; 打开</span>`);
+    },
+    cat(args) {
+      const p = projects.find((x) => x.id === args[0]);
+      if (!p) return this.__notfound(args[0]);
+      print(`<span class="accent">## ${p.title}</span> — ${p.subtitle}`);
+      print(`<span class="dim">kind:</span> ${p.kind === "oss" ? "open source" : "work project"}  <span class="dim">status:</span> ${p.status ?? "-"}`);
+      gap();
+      print(`<span style="color:#c2cac6">${p.blurb}</span>`);
+      gap();
+      print(`<span class="dim">stack:</span> ${p.stack.join(" · ")}`);
+      if (p.highlights) print(`<span class="dim">特点:</span> ${p.highlights.map((m) => `<span class="accent">${m}</span>`).join("  ")}`);
+      const link = p.repo ?? (p.caseStudy ? `/case/${p.caseStudy}` : null);
+      if (link) {
+        gap();
+        print(`<span class="dim">→ open ${p.id}</span> ${p.repo ? "(github ↗)" : "(case study)"}`);
+      }
+    },
+    open(args) {
+      const p = projects.find((x) => x.id === args[0]);
+      if (!p) return this.__notfound(args[0]);
+      const link = p.repo ?? (p.caseStudy ? `/case/${p.caseStudy}` : null);
+      if (!link) return print(`<span class="dim">${p.id} 暂无可打开的链接</span>`);
+      print(`opening <span class="accent">${p.id}</span> → ${link} ...`);
+      if (p.repo) window.open(link, "_blank", "noopener");
+      else window.location.href = link;
+    },
+    whoami() {
+      print(`<span class="accent">${site.name}</span> — ${site.role}`);
+      print(`<span style="color:#c2cac6">${site.headline}</span>`);
+      print(`<span class="dim">// ${site.subtitle}</span>`);
+      gap();
+      print(`<span class="dim">折腾 LLM 推理 · 多 Agent · CV · 加密量化 side project</span>`);
+    },
+    stack() {
+      skills.forEach((g) => {
+        print(`<span class="accent">$ ${g.group}</span>`);
+        print(`  <span style="color:#c2cac6">${g.items.join(" · ")}</span>`);
+      });
+    },
+    skills() { this.stack([]); },
+    contact() {
+      print(`<span class="dim">email:</span>  <span class="accent">${site.email}</span>`);
+      print(`<span class="dim">github:</span> ${site.github}`);
+    },
+    github() {
+      print(`opening github ...`);
+      window.open(site.github, "_blank", "noopener");
+    },
+    neofetch() {
+      const art = [
+        "      <span class='accent'>/\\_/\\</span>     ",
+        "     <span class='accent'>( o.o )</span>    <span class='accent'>mode</span>@portfolio",
+        "      <span class='accent'>&gt; ^ &lt;</span>     <span class='dim'>-----------------</span>",
+        "                <span class='dim'>user:</span> Mode Wang",
+        "                <span class='dim'>lang:</span> TS · Python · CUDA",
+        "                <span class='dim'>focus:</span> LLM infra · Agent · CV",
+        "                <span class='dim'>play:</span> crypto bots · local LLM",
+        "                <span class='dim'>uptime:</span> shipping since 2025",
+      ];
+      art.forEach((l) => print(l));
+    },
+    clear() {
+      output.innerHTML = "";
+    },
+    exit() {
+      print(`bye 👋`);
+      setTimeout(close, 250);
+    },
+    sudo() {
+      print(`<span style="color:var(--color-amber)">nice try.</span> 这里没有 root,只有作品。试试 <span class="accent">ls</span>`);
+    },
+    __notfound(arg?: string) {
+      print(`cat: <span style="color:var(--color-amber)">${esc(arg ?? "")}</span>: 没有这个项目。试试 <span class="accent">ls</span>`);
+    },
+  };
+
+  const run = (raw: string) => {
+    const cmd = raw.trim();
+    printPrompt(cmd);
+    if (!cmd) return;
+    history.unshift(cmd);
+    hIdx = -1;
+    const [name, ...args] = cmd.split(/\s+/);
+    const fn = (commands as any)[name.toLowerCase()];
+    if (name.startsWith("__")) {
+      print(`zsh: command not found: ${esc(name)}`);
+    } else if (fn) {
+      fn.call(commands, args);
+    } else {
+      print(
+        `zsh: command not found: <span style="color:var(--color-amber)">${esc(name)}</span> · 输入 <span class="accent">help</span> 看看`
+      );
+    }
+    gap();
+    output.scrollTop = output.scrollHeight;
+  };
+
+  // —— boot 序列 ——
+  const boot = () => {
+    booted = true;
+    const lines = [
+      `<span class="dim">booting mode.portfolio ...</span>`,
+      `<span class="dim">[ ok ] mounting /projects</span>`,
+      `<span class="dim">[ ok ] loading llm-infra · cv · agents</span>`,
+      `<span class="accent">welcome.</span> 输入 <span class="accent">help</span> 查看命令,<span class="accent">ls</span> 列出项目。`,
+      `&nbsp;`,
+    ];
+    let i = 0;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = () => {
+      if (i < lines.length) {
+        print(lines[i]);
+        i++;
+        output.scrollTop = output.scrollHeight;
+        setTimeout(tick, reduce ? 0 : 220);
+      }
+    };
+    tick();
+  };
+
+  // —— 事件绑定 ——
+  document.querySelectorAll("[data-terminal-open]").forEach((b) =>
+    b.addEventListener("click", open)
+  );
+  document.querySelectorAll("[data-terminal-close]").forEach((b) =>
+    b.addEventListener("click", close)
+  );
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      run(input.value);
+      input.value = "";
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (hIdx < history.length - 1) hIdx++;
+      input.value = history[hIdx] ?? "";
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (hIdx > 0) { hIdx--; input.value = history[hIdx] ?? ""; }
+      else { hIdx = -1; input.value = ""; }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overlay.classList.contains("hidden")) close();
+    // 任意位置按 ` 或 Ctrl+` 唤起
+    if ((e.key === "`" || (e.ctrlKey && e.key === "`")) && overlay.classList.contains("hidden")) {
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      if (tag !== "input" && tag !== "textarea") { e.preventDefault(); open(); }
+    }
+  });
+</script>

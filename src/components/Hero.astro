@@ -1,0 +1,105 @@
+---
+import { site } from "../data/site";
+---
+
+<section class="relative z-10 min-h-[76vh] flex flex-col justify-center px-6 md:px-12 lg:px-20 max-w-[1200px] mx-auto pt-24 pb-10">
+  <!-- boot 行 -->
+  <div class="mono text-sm md:text-base dim mb-8" data-rise style="animation-delay:.05s">
+    <span class="accent">mode@portfolio</span>:<span class="text-[var(--color-ink)]">~</span>$
+    <span id="boot-line"></span><span class="cursor" id="boot-cursor"></span>
+  </div>
+
+  <!-- 名字 + 角色 -->
+  <div data-rise data-delay=".5">
+    <div class="mono text-xs md:text-sm accent tracking-[0.25em] uppercase mb-3">
+      {site.role}
+    </div>
+    <h1
+      class="mono font-bold leading-[0.95] tracking-tight"
+      style="font-size:var(--text-hero)"
+    >
+      Mode Wang
+    </h1>
+  </div>
+
+  <!-- 主标题 + 副标题 -->
+  <div class="mt-10" data-rise data-delay=".68">
+    <p class="mono text-xl sm:text-2xl md:text-3xl xl:text-4xl font-bold leading-[1.15] tracking-tight lg:whitespace-nowrap">
+      Building AI that <span class="accent glow">sees</span>,
+      <span class="accent glow">decides</span>, and
+      <span class="accent glow">acts</span>.
+    </p>
+    <p class="dim mt-4 text-sm md:text-base">
+      <span class="accent">//</span> {site.subtitle}
+    </p>
+  </div>
+
+  <!-- CTA -->
+  <div class="mt-12 flex flex-wrap gap-3" data-rise data-delay=".82">
+    <a href="#projects" class="cta cta-primary">查看项目 <span class="dim">↓</span></a>
+    <a href={site.github} target="_blank" rel="noopener" class="cta">GitHub</a>
+    <button type="button" data-terminal-open class="cta cta-term">
+      <span class="accent">&gt;_</span> terminal
+    </button>
+  </div>
+</section>
+
+<style>
+  .cta {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--color-line-bright);
+    color: var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.18s var(--ease-out-expo);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .cta:hover {
+    border-color: var(--color-phosphor);
+    color: var(--color-phosphor);
+    transform: translateY(-2px);
+  }
+  .cta-primary {
+    border-color: var(--color-phosphor-dim);
+    background: color-mix(in srgb, var(--color-phosphor) 8%, transparent);
+  }
+  .cta-term:hover {
+    box-shadow: 0 0 0 1px var(--color-phosphor),
+      0 0 18px color-mix(in srgb, var(--color-phosphor) 30%, transparent);
+  }
+</style>
+
+<script>
+  // 应用 data-delay 到 animation-delay
+  document.querySelectorAll<HTMLElement>("[data-rise][data-delay]").forEach((el) => {
+    el.style.animationDelay = `${el.dataset.delay}s`;
+  });
+
+  // boot 打字动画
+  const target = document.getElementById("boot-line");
+  const cursor = document.getElementById("boot-cursor");
+  const text = "whoami && cat ./role.txt";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (target) {
+    if (reduce) {
+      target.textContent = text;
+    } else {
+      let i = 0;
+      const tick = () => {
+        if (i <= text.length) {
+          target.textContent = text.slice(0, i);
+          i++;
+          setTimeout(tick, 55 + Math.random() * 40);
+        } else if (cursor) {
+          // 打完后光标保留闪烁
+        }
+      };
+      setTimeout(tick, 350);
+    }
+  }
+</script>
