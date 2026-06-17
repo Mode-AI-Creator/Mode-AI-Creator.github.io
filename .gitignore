@@ -22,3 +22,6 @@ npm-debug.log*
 # 已弃用 / 不发布(求职 PDF + 未引用组件)
 public/resume.pdf
 src/components/Stats.astro
+
+# workflow 文件需 gh token 的 workflow 权限才能 push;改用 gh-pages 分支部署,先排除
+.github/workflows/
